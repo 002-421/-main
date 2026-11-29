@@ -56,6 +56,7 @@ try{
  await owner.page.locator('.dialog [data-close]').first().click();assert.deepEqual(await snap(owner.page),before);
  await manager(doctor.page);await doctor.page.locator('[data-catalog-history] summary').click();await doctor.page.locator('#template-catalog-check').click();await doctor.page.getByRole('button',{name:'Установить',exact:true}).click();await doctor.page.waitForFunction(()=>document.querySelector('#template-catalog-status')?.textContent.includes('1.0.0'));
  assert.equal((await doctor.page.evaluate(()=>window.desktop.templateCatalogState())).manifestSha256,(await owner.page.evaluate(()=>window.desktop.templateCatalogState())).manifestSha256);
+ offline=true;await doctor.page.locator('#template-catalog-check').click();await doctor.page.getByRole('button',{name:'Подробности ошибки',exact:true}).click();await doctor.page.getByText(/Код: NETWORK_SERVER/).waitFor();assert.equal((await doctor.page.evaluate(()=>window.desktop.templateCatalogState())).version,'1.0.0');
  console.log('PASS selective publication, real Electron IPC/runtime, 113-template synthetic HTTPS catalog, two installs, duplicate cleanup, nonselected personal version and open report retained; real GitHub NOT exercised');
 }finally{for(const app of apps)await app.close().catch(()=>{});await new Promise(resolve=>server.close(resolve));await rm(temp,{recursive:true,force:true,maxRetries:10,retryDelay:200});}
 
