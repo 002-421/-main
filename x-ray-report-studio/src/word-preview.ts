@@ -67,7 +67,7 @@ export function normalizeWordPreview(root:HTMLElement, doc:RichNode) {
     p.querySelectorAll<HTMLElement>('[style]').forEach(n=>{if(n.style.lineHeight)n.style.lineHeight='inherit';});
     const pt=(value:string,fallback:number)=>`${value?Math.max(0,Math.round(parseFloat(value)*20)/20):fallback}pt`;
     p.style.marginTop=pt(p.style.marginTop,themed?9:0);
-    p.style.marginBottom=pt(p.style.marginBottom,heading?5:Number(attrs.spaceAfterPt)||5);
+    p.style.marginBottom=pt(p.style.marginBottom,heading?5:(typeof attrs.spaceAfterPt==='number'?attrs.spaceAfterPt:5));
     p.style.marginLeft=pt(p.style.marginLeft,0);p.style.marginRight=pt(p.style.marginRight,0);
     p.style.textIndent=pt(p.style.textIndent,0);
   }

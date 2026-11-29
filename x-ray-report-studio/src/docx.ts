@@ -594,7 +594,7 @@ export async function exportDocx(doc: RichNode, options: DocxOptions = {}): Prom
   const fontSize = source && typeof a.fontSizePt === 'number' && a.fontSizePt > 0 && a.fontSizePt <= 200 ? a.fontSizePt * 2 : 24;
   const context: Context = {
     numbering: [], depth: 0, source, width: pageWidth - marginLeft - marginRight,
-    ...(source ? { inherited: { font, size: fontSize, color: '000000' }, lineHeight: Number(a.lineHeight) || 1.05, spaceAfterPt: Number(a.spaceAfterPt) || 5 } : {}),
+    ...(source ? { inherited: { font, size: fontSize, color: '000000' }, lineHeight: Number(a.lineHeight) || 1.05, spaceAfterPt: (typeof a.spaceAfterPt==='number'?a.spaceAfterPt:5) } : {}),
   };
   const children = blocks((options.kind === 'template' ? doc : preparePrintDocument(doc,options.printBox,options.releaseDescriptionKeep)).content ?? [], context);
   if (!children.length) children.push(new Paragraph({}));
@@ -605,7 +605,7 @@ export async function exportDocx(doc: RichNode, options: DocxOptions = {}): Prom
     // browser and Node; its public declarations narrow these buffers to Buffer.
     ...(options.fonts?.length ? { fonts: options.fonts as any } : {}),
     styles: source ? { default: {
-      document: { run: { font, size: fontSize, color: '000000', language: { value: 'ru-RU' } }, paragraph: { spacing: { line: Math.round((Number(a.lineHeight) || 1.05) * 240), lineRule: LineRuleType.AUTO, after: Math.round((Number(a.spaceAfterPt) || 5) * 20) } } },
+      document: { run: { font, size: fontSize, color: '000000', language: { value: 'ru-RU' } }, paragraph: { spacing: { line: Math.round((Number(a.lineHeight) || 1.05) * 240), lineRule: LineRuleType.AUTO, after: Math.round(((typeof a.spaceAfterPt==='number'?a.spaceAfterPt:5)) * 20) } } },
       title: { run: { font: 'Calibri', size: 42, bold: false, color: '183A52', characterSpacing: 5, kern: 28 }, paragraph: { keepNext: true, border: { bottom: { style: BorderStyle.SINGLE, size: 8, space: 4, color: '4F81BD' } }, spacing: { before: 180, after: 100, line: 240, lineRule: LineRuleType.AUTO } } },
       heading1: { run: { font: 'Calibri', size: 22, bold: true, color: '183A52' }, paragraph: { keepNext: true, keepLines: true, spacing: { before: 180, after: 100 } } },
       heading2: { run: { font: 'Calibri', size: 20, bold: true, color: '183A52' }, paragraph: { keepNext: true, keepLines: true, spacing: { before: 180, after: 100 } } },

@@ -21,12 +21,14 @@ function createTemplateUpdateService({userData,appVersion,source,baseline,fetchI
   const latest=loaded.state.manifestSha256?await store.generation(loaded.state.manifestSha256):null;
   return {configured,version:generation?.version??'builtin',count:baseline.templates.length+loaded.templates.filter(t=>!store.baseline.has(t.id)&&!t.retired).length-loaded.templates.filter(t=>store.baseline.has(t.id)&&t.retired).length,publishedAt:generation?.manifest?.publishedAt??null,lastSuccess:loaded.state.lastSuccess,history:loaded.state.history,canRollback:loaded.state.previous.length>0,templates:loaded.templates,activeTemplates:latest?.templates??loaded.templates,warnings:store.compatibilityWarnings??[],revisions:await revisionIndex(store),manifestSha256:loaded.state.active,channel:source.channel,publication:generation?.manifest?.publication??(generation?.manifest?.publicationId?{id:generation.manifest.publicationId}:null),rootVersion:trust.root?.version??null};
  };
+ let stateRead;const sharedState=()=>{if(!stateRead){const request=state();stateRead=request;request.finally(()=>{if(stateRead===request)stateRead=undefined;}).catch(()=>{});}return stateRead;};
  return {
+  sources:()=>safe('sources',async()=>{await ready();const current=await store.state(),id=current.manifestSha256??current.active;return id?(await store.generation(id)).templates:[];}),
   revision:(id,version)=>safe('revision',async()=>{await ready();return readRevision(store,id,version);}),
-  state:()=>safe('state',state),
+  state:()=>safe('state',sharedState),
   check:()=>serial(()=>safe('check',async()=>{await refresh();return store.check(await download(source.manifestUrl,p.LIMITS.json));})),
-  install:(planId,confirmed)=>serial(()=>safe('install',async()=>{await ready();await store.install(planId,confirmed);return state();})),
-  rollback:confirmed=>serial(()=>safe('rollback',async()=>{await ready();await store.rollback(confirmed);return state();})),
+  install:(planId,confirmed)=>serial(()=>safe('install',async()=>{await ready();stateRead=undefined;await store.install(planId,confirmed);stateRead=undefined;return state();})),
+  rollback:confirmed=>serial(()=>safe('rollback',async()=>{await ready();stateRead=undefined;await store.rollback(confirmed);stateRead=undefined;return state();})),
   trust:()=>safe('trust',async()=>{await ready();return {root:configured?trust.root:null,roots:configured?trust.roots:[],appVersion,channel:source.channel};}),
  };
 }

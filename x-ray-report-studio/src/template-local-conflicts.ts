@@ -1,3 +1,4 @@
+import {sameTemplateContent} from './template-publication-selection.ts';
 import {validateTemplate,type RichNode} from './model.ts';
 type Store=Pick<Storage,'getItem'|'setItem'|'removeItem'>;
 export const LOCAL_TEMPLATE_KEYS={overrides:'mri-alliance.templates.v4',bases:'xrs.template-bases.v1',conflicts:'xrs.template-conflicts.v1',journal:'xrs.template-reconcile-journal.v1',backups:'xrs.template-reconcile-backups.v1'};
@@ -33,9 +34,9 @@ export function rememberTemplateBase(storage:Store,id:string,doc:RichNode){const
 export function reconcileLocalTemplates(storage:Store,incoming:Record<string,{doc:RichNode;retired?:boolean}>,catalogVersion:string){
  recoverTemplateReconciliation(storage);const overrides=object<RichNode>(storage,LOCAL_TEMPLATE_KEYS.overrides),bases=object<RichNode>(storage,LOCAL_TEMPLATE_KEYS.bases),conflicts=object<LocalConflict>(storage,LOCAL_TEMPLATE_KEYS.conflicts);let changed=false;
  for(const [id,row]of Object.entries(incoming)){const local=overrides[id];if(!local)continue;const base=bases[id]??null;
-  if(conflicts[id]&&same(conflicts[id].incoming,row.doc)&&conflicts[id].retired===Boolean(row.retired))continue;
-  if(!row.retired&&same(local,row.doc)){delete conflicts[id];bases[id]=structuredClone(row.doc);changed=true;continue;}
-  if(base&&!row.retired&&same(base,row.doc))continue;
+  if(conflicts[id]&&same(conflicts[id].local,local)&&same(conflicts[id].incoming,row.doc)&&conflicts[id].retired===Boolean(row.retired))continue;
+  if(!row.retired&&sameTemplateContent(local,row.doc)){delete conflicts[id];bases[id]=structuredClone(row.doc);changed=true;continue;}
+  if(base&&!row.retired&&sameTemplateContent(base,row.doc))continue;
   let merged:{doc:RichNode;conflict:boolean}|undefined;
   try{validateTemplate(local);validateTemplate(row.doc);if(base&&!row.retired)merged=threeWayTemplate(base,local,row.doc);}catch{merged=undefined;}
   if(merged&&!merged.conflict){overrides[id]=merged.doc;bases[id]=structuredClone(row.doc);delete conflicts[id];changed=true;}
@@ -46,7 +47,9 @@ export function reconcileLocalTemplates(storage:Store,incoming:Record<string,{do
 export function localTemplateConflicts(storage:Store){recoverTemplateReconciliation(storage);return Object.values(object<LocalConflict>(storage,LOCAL_TEMPLATE_KEYS.conflicts));}
 export function resolveLocalTemplateConflict(storage:Store,id:string,choice:'local'|'incoming'){
  const overrides=object<RichNode>(storage,LOCAL_TEMPLATE_KEYS.overrides),bases=object<RichNode>(storage,LOCAL_TEMPLATE_KEYS.bases),conflicts=object<LocalConflict>(storage,LOCAL_TEMPLATE_KEYS.conflicts),row=conflicts[id];if(!row)throw Error('LOCAL_TEMPLATE_CONFLICT_MISSING');
- if(!same(overrides[id],row.local))throw Error('LOCAL_TEMPLATE_CHANGED');
+ if(overrides[id]!==undefined&&!same(overrides[id],row.local))throw Error('LOCAL_TEMPLATE_CHANGED');if(choice==='local'&&overrides[id]===undefined)overrides[id]=validateTemplate(row.local);
  if(choice==='incoming')delete overrides[id];else if(choice!=='local')throw Error('LOCAL_TEMPLATE_CHOICE');
- bases[id]=structuredClone(row.incoming);delete conflicts[id];transaction(storage,overrides,bases,conflicts);
+ bases[id]=structuredClone(row.incoming);delete conflicts[id];
+ const key='mri-alliance.template-selections.v1',before=storage.getItem(key),selection=object<string>(storage,key);if(choice==='local')selection[id]='personal';else delete selection[id];
+ try{write(storage,key,selection);transaction(storage,overrides,bases,conflicts);}catch(error){if(before===null)storage.removeItem(key);else storage.setItem(key,before);throw error;}
 }

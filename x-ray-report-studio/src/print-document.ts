@@ -1,3 +1,4 @@
+import {compactWordSpaces} from './word-spacing.ts';
 import { previewPageLayout } from './page-geometry.ts';
 import type { RichNode } from './model';
 const text = (n: RichNode): string => n.text ?? (n.content ?? []).map(text).join('');
@@ -14,6 +15,10 @@ const conclusionLabel = /^\s*заключение\s*(?:[:.]|$)/iu;
 const trailingReportBlock = /^\s*(?:рекомендац|рекомендован|врач(?:-рентгенолог)?\s*:|дата\s*:)/iu;
 const hasBody = (node: RichNode) => node.type !== 'horizontalRule' && Boolean(text(node).trim());
 
+function compactPrintRules(flat:RichNode[]){const nodes:RichNode[]=[];
+ for(let i=0;i<flat.length;){if(flat[i].type!=='horizontalRule'){nodes.push(flat[i++]);continue;}let end=i+1;while(end<flat.length&&(flat[end].type==='horizontalRule'||flat[end].type==='paragraph'&&!flat[end].attrs?.pageBreakBefore&&!text(flat[end]).trim()&&!(flat[end].content??[]).some(n=>n.type!=='text'&&n.type!=='hardBreak')))end++;const group=flat.slice(i,end),rules=group.filter(n=>n.type==='horizontalRule');if(rules.length>1){const manual=rules.filter(n=>n.attrs?.manual);nodes.push(...(manual.length?manual:[rules[0]]));}else nodes.push(...group);i=end;}
+ return nodes;
+}
 /** Indices in the flattened print copy. A label with text on the same line is already its own body. */
 export function printConclusion(nodes: RichNode[], firstConclusionBlock = 0) {
  const heading = nodes.findIndex((node, index) => index >= firstConclusionBlock &&
@@ -34,7 +39,7 @@ const flatten=(nodes: RichNode[]):RichNode[]=>nodes.flatMap(node=>node.type==='r
 export function firstPrintedConclusionBlock(doc:RichNode) {
  const sections=doc.content??[];
  const index=sections.findIndex(node=>node.type==='reportSection'&&node.attrs?.id==='conclusion');
- return index>=0?flatten(sections.slice(0,index)).length:0;
+ return index>=0?compactPrintRules(flatten(sections.slice(0,index))).length:0;
 }
 /** Print-only copy. Preserve text, explicit fonts and the editor's saved document. */
 export type PrintBox = {width:number;height:number;imageHeight?:number};
@@ -44,7 +49,9 @@ export function preparePrintDocument(input: RichNode, box?: PrintBox, releaseDes
  if(maxWidth<=0||maxHeight<=0)throw new Error('Поля не оставляют безопасной области печати.');
  const images=(n:RichNode)=>{if(n.type==='image'&&typeof n.attrs?.width==='number'&&typeof n.attrs?.height==='number'){const ratio=Math.min(1,maxWidth/n.attrs.width,maxHeight/n.attrs.height);if(ratio<1)n.attrs={...n.attrs,width:n.attrs.width*ratio,height:n.attrs.height*ratio};}n.content?.forEach(images);};images(doc);
  const flatten=(nodes:RichNode[]):RichNode[]=>nodes.flatMap(n=>n.type==='reportSection'?flatten(n.content??[]):[n]);
- const nodes=flatten(doc.content??[]);
+ const nodes=compactPrintRules(flatten(doc.content??[]));
+ const trimEmpty=(nodes:RichNode[]):RichNode[]=>nodes.filter(n=>n.type!=='text'||Boolean(n.text)).map(n=>n.content?{...n,content:trimEmpty(n.content)}:n);
+ const spaces=(n:RichNode)=>{if(['paragraph','heading'].includes(n.type))n.content=trimEmpty(compactWordSpaces(n.content??[]));else n.content?.forEach(spaces);};nodes.forEach(spaces);
 
  const compactRules = (children: RichNode[]) => {
   compactManualRuleNeighbors(children);

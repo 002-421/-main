@@ -270,3 +270,8 @@ html[data-theme="amoled"] .report-tab{background:#080808;border-color:#303030}
 html[data-theme="amoled"] .report-tab.active{background:#202020;border-color:#555}
 html[data-theme="amoled"] :is(.report-tab-select,.report-tab-close,.report-tab-add){color:#e4eaf2}
 html[data-theme="amoled"] :is(.report-tab:hover,.report-tab-add:hover,.report-tab-close:hover){background:#292929}
+/* Publication selection is a label row, not a full-width form input. */
+#template-publication-list .template-publication-row{display:flex;align-items:center;gap:10px;padding:8px 4px;cursor:pointer}
+#template-publication-list .template-publication-row input[type=checkbox]{flex:0 0 auto;width:18px;height:18px;margin:0;padding:0}
+#template-publication-list .template-publication-row span{flex:1;min-width:0}
+.publication-confirmation{z-index:1500}.publication-confirmation .dialog{width:min(480px,94vw)}
