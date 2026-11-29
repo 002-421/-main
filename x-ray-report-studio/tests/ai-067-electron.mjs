@@ -76,7 +76,7 @@ try{
    window.__stampPrint.push(getComputedStyle(stamp).objectFit);
    watcher.disconnect();
   });
-  watcher.observe(document.querySelector('#editor'),{childList:true});
+  watcher.observe(document.body,{childList:true});
  });
  await chooseExport(page,'#export-pdf');
  await page.waitForFunction(()=>window.__stampPrint&&!document.querySelector('body > .export-only-editor'));
