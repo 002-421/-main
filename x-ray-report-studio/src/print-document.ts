@@ -33,7 +33,9 @@ export function printConclusion(nodes: RichNode[], firstConclusionBlock = 0) {
  }
  let description = heading - 1;
  while (description >= 0 && !hasBody(nodes[description])) description--;
- return {description, heading, body};
+  let end=body+1;
+ while(end<nodes.length&&!trailingReportBlock.test(text(nodes[end]))&&nodes[end].type!=='horizontalRule')end++;
+ return {description, heading, body, end};
 }
 const flatten=(nodes: RichNode[]):RichNode[]=>nodes.flatMap(node=>node.type==='reportSection'?flatten(node.content??[]):[node]);
 export function firstPrintedConclusionBlock(doc:RichNode) {
@@ -42,7 +44,7 @@ export function firstPrintedConclusionBlock(doc:RichNode) {
  return index>=0?compactPrintRules(flatten(sections.slice(0,index))).length:0;
 }
 /** Print-only copy. Preserve text, explicit fonts and the editor's saved document. */
-export type PrintBox = {width:number;height:number;imageHeight?:number};
+export type PrintBox = {width:number;height:number;imageHeight?:number;conclusionFits?:boolean;splitConclusionParagraphs?:number[]};
 export function preparePrintDocument(input: RichNode, box?: PrintBox, releaseDescriptionKeep = false): RichNode {
  const doc=structuredClone(input);
  const geometry=previewPageLayout(doc),maxWidth=box?.width??(geometry.widthMm-geometry.leftMm-geometry.rightMm)*96/25.4,maxHeight=box?.imageHeight??box?.height??(geometry.heightMm-geometry.topMm-geometry.bottomMm)*96/25.4;
@@ -83,6 +85,14 @@ export function preparePrintDocument(input: RichNode, box?: PrintBox, releaseDes
    }
    if (at !== start && node.attrs.pageBreakBefore) node.attrs.pageBreakBefore = false;
    if (at === start && explicitBreak && node.type !== 'horizontalRule') node.attrs.pageBreakBefore = true;
+  }
+ }
+ if(group){
+  for(let at=group.heading;at<group.end;at++){
+   const node=nodes[at];
+   node.attrs={...node.attrs,
+    keepNext:box?.conclusionFits!==false?at<group.end-1:at<group.body,
+    keepLines:!box?.splitConclusionParagraphs?.includes(at)};
   }
  }
  doc.content=nodes;

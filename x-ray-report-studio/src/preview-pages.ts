@@ -145,6 +145,18 @@ export function paginateBrowserPreview(html: string, doc: RichNode, wordBox?:Pri
     !fitsOnEmptyPage([...blocks.slice(descriptionIndex,bodyIndex),firstConclusionLines(blocks[bodyIndex])])){
     blocks[descriptionIndex].setAttribute('data-description-exceeds-keep-group','true');
   }
+  const conclusionBlocks=blocks.filter(block=>block.hasAttribute('data-conclusion-member'));
+  const conclusionFits=conclusionBlocks.length>0&&fitsOnEmptyPage(conclusionBlocks);
+  if(wordBox&&conclusionFits&&descriptionIndex>=0&&!fitsOnEmptyPage([blocks[descriptionIndex],...conclusionBlocks])){
+   blocks[descriptionIndex].setAttribute('data-description-exceeds-keep-group','true');
+  }
+  if(wordBox){
+   wordBox.conclusionFits=conclusionFits;
+   wordBox.splitConclusionParagraphs=conclusionBlocks.filter(block=>!fitsOnEmptyPage([block])).map(block=>Number(block.dataset.conclusionMember));
+  }
+  if(!conclusionFits)for(const block of conclusionBlocks){
+   if(!block.hasAttribute('data-keep-conclusion'))block.setAttribute('data-keep-next','false');
+  }
   const moveChain=(follower:HTMLElement,canSplit=false)=>{
     const chain:HTMLElement[]=[];
     let previous=target.lastElementChild;
@@ -170,6 +182,21 @@ export function paginateBrowserPreview(html: string, doc: RichNode, wordBox?:Pri
   };
   try {
     for (const block of blocks) {
+      if(block===conclusionBlocks[0]&&conclusionFits){
+       const probe=document.createElement('div');probe.append(...conclusionBlocks.map(node=>node.cloneNode(true)));
+       if(!fits(probe)&&target.children.length){
+        const description=target.lastElementChild;
+        if(description?.hasAttribute('data-last-description')&&fitsOnEmptyPage([description as HTMLElement,...conclusionBlocks])){
+         description.remove();measure.lastElementChild?.remove();
+         if(target.children.length)nextPage();else measure.replaceChildren();
+         append(description as HTMLElement);
+        }else nextPage();
+       }
+       conclusionBlocks.forEach(append);
+       continue;
+      }
+      if(conclusionFits&&conclusionBlocks.includes(block))continue;
+      if(conclusionBlocks.includes(block)&&fitsOnEmptyPage([block])&&!fits(block.cloneNode(true) as HTMLElement)&&target.children.length)nextPage();
       if(block.tagName==='TABLE'){
         const rows=[...block.querySelectorAll(':scope > thead > tr,:scope > tbody > tr,:scope > tfoot > tr,:scope > tr')];
         if(rows.some(row=>row.querySelector('[rowspan]:not([rowspan="1"])'))&&!fits(block.cloneNode(true) as HTMLElement))throw new Error('Таблица с объединёнными строками не помещается на страницу; безопасный перенос требует разделения таблицы.');

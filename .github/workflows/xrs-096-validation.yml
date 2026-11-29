@@ -1,0 +1,41 @@
+name: XRS 0.4.96 conclusion pagination and upgrade
+on:
+  push:
+    branches: [codex/xrs-096-conclusion-pagination]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-validation:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: x-ray-report-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: x-ray-report-studio/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run desktop:install
+      - run: npm run build
+      - run: npm test
+      - run: node tests/export-096-electron.mjs
+      - run: python -m pip install PyMuPDF==1.26.6
+      - run: python tests/verify-export-096.py
+      - run: python scripts/package_setup.py --candidate-output test-output/release-096
+      - run: python scripts/verify_setup_package.py --zip test-output/release-096/X-ray_Report_Studio_Windows_Setup.zip --source-electron electron --version 0.4.96
+      - run: node tests/release-096-updater-electron.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xrs-096-acceptance
+          path: |
+            x-ray-report-studio/test-output/export-096/
+            x-ray-report-studio/test-output/release-096/upgrade-095-096.json

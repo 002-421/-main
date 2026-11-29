@@ -349,6 +349,11 @@ jobs:
           assert verified, 'Public browser ZIP and checksum were not verified'
           print(f'PUBLIC WEB ZIP VERIFIED: https://github.com/002-421/-main/raw/refs/heads/codex/mri-report-studio/x-ray-report-studio/downloads/{archive_name}; SHA-256 {expected}')
           PY
+      - name: Publish GitHub Stable Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "XRS ${{ steps.baseline.outputs.new_version }}" --notes "Stable XRS ${{ steps.baseline.outputs.new_version }}. Verified Windows installer and browser archives are available in the official downloads directory on codex/mri-report-studio." --latest
       - name: Restore previous Stable manifest after activation failure
         if: failure() && steps.official.conclusion == 'success'
         env:
