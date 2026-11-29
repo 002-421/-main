@@ -253,7 +253,7 @@ try{
  assert.match(clip.text,/Тестовый Пациент/);assert.match(clip.html,/Arial/);
  const pdfPath=path.join(output,'v3-native.pdf');
  await application.evaluate(({dialog},filePath)=>{dialog.showSaveDialog=async()=>({canceled:false,filePath});},pdfPath);
- await page.evaluate(()=>{window.__nativePdfPages=null;const observer=new MutationObserver(()=>{const host=document.querySelector('.export-only-editor');if(host){window.__nativePdfPages=host.querySelectorAll('.preview-page').length;observer.disconnect();}});observer.observe(document.querySelector('#editor'),{childList:true,subtree:true});});
+ await page.evaluate(()=>{window.__nativePdfPages=null;const observer=new MutationObserver(()=>{const host=document.querySelector('.export-only-editor');if(host){window.__nativePdfPages=host.querySelectorAll('.preview-page').length;observer.disconnect();}});observer.observe(document.body,{childList:true,subtree:true});});
  await page.locator('#save-menu-toggle').click();await page.locator('#export-pdf').click();await assertNoPrintPreview(page);if(await page.locator('#continue-yellow-export').count())await page.locator('#continue-yellow-export').click();
  await page.getByRole('status').filter({hasText:'PDF сохранён'}).waitFor({timeout:30000});
  const expectedPdfPages=await page.evaluate(()=>window.__nativePdfPages);assert.ok(Number.isInteger(expectedPdfPages)&&expectedPdfPages>0,'actual PDF input layout was captured');

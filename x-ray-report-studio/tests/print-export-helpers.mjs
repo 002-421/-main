@@ -17,7 +17,7 @@ export async function capturePrintLayout(page) {
     document.querySelector('#test-print-layout')?.remove();
     window.__xrsPrintLayout = null;
     window.print = () => {
-      const original = document.querySelector('#editor > .export-only-editor');
+      const original = document.querySelector('body > .export-only-editor');
       window.__xrsPrintLayout = original.innerHTML;
       const copy = original.cloneNode(true);
       copy.id = 'test-print-layout';
@@ -27,7 +27,7 @@ export async function capturePrintLayout(page) {
   });
   await chooseExport(page, '#export-pdf');
   await page.waitForFunction(() => typeof window.__xrsPrintLayout === 'string' &&
-    !document.querySelector('#editor > .export-only-editor'));
+    !document.querySelector('body > .export-only-editor:not(#test-print-layout)'));
   await assertNoPrintPreview(page);
   assert.equal(await page.locator('#editor > .ProseMirror').isVisible(), true);
   return page.locator('#test-print-layout');

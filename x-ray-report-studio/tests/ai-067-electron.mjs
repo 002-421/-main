@@ -70,7 +70,7 @@ try{
  await app.evaluate(({dialog})=>{dialog.showSaveDialog=async()=>({canceled:true});});
  await page.evaluate(()=>{
   const watcher=new MutationObserver(()=>{
-   const stamp=document.querySelector('#editor > .export-only-editor .doctor-stamp-image');
+   const stamp=document.querySelector('body > .export-only-editor .doctor-stamp-image');
    if(!stamp)return;
    window.__stampPrint=['--stamp-x','--stamp-y','--stamp-height'].map(key=>stamp.style.getPropertyValue(key));
    window.__stampPrint.push(getComputedStyle(stamp).objectFit);
@@ -79,7 +79,7 @@ try{
   watcher.observe(document.querySelector('#editor'),{childList:true});
  });
  await chooseExport(page,'#export-pdf');
- await page.waitForFunction(()=>window.__stampPrint&&!document.querySelector('#editor > .export-only-editor'));
+ await page.waitForFunction(()=>window.__stampPrint&&!document.querySelector('body > .export-only-editor'));
  assert.deepEqual(await page.evaluate(()=>window.__stampPrint),['-25px','-15px','120px','contain']);
  await assertNoPrintPreview(page);
  stage='clinical-contradiction';
