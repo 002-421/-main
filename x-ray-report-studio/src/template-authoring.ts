@@ -8,8 +8,11 @@ import {makeBuiltinTemplateDocument,makeTemplateDocument,networkTemplate,network
 import type {CatalogTemplate} from './template-update-types.ts';
 export function finalizeTemplate(input:RichNode):RichNode{
  const templateId=input.attrs?.templateId;let doc=sanitizeTemplateForExport(input,true);
- // Privacy redaction can introduce legacy yellow on identity lines. Normalize
- // that new markup at the template boundary, retaining existing prompt IDs.
+ // The ordinary editor decorates deletion notes with legacy yellow even when
+ // structural prompt/size marks already exist. Remove only that redundant
+ // overlay before migrating privacy placeholders; retain the original IDs and
+ // states. Manual fill is textStyle.backgroundColor and is not touched.
+ const overlays=(n:RichNode)=>{if(n.marks?.some(m=>m.type==='templateHighlight'||m.type==='templateSize'))n.marks=n.marks.filter(m=>!(m.type==='highlight'&&/^(#ffff00|yellow)$/i.test(String(m.attrs?.color??''))));n.content?.forEach(overlays);};overlays(doc);
  if(doc.attrs)delete doc.attrs.editableHighlightsVersion;doc=initializeEditableHighlights(doc);
  // Tiptap appends an empty caret paragraph outside the four report sections.
  // It belongs to the editing surface, not the distributable medical template.
@@ -28,7 +31,9 @@ if(doc.attrs)delete doc.attrs.templateSource;
  }if(n.attrs?.templateOriginal!=null)n.attrs.templateOriginal=textOf(n);n.content?.forEach(rebase);};rebase(doc);
  // The existing initializer only interprets newly introduced legacy yellow. It
  // preserves already structural identities and independent measurement marks.
- doc.attrs={...doc.attrs,editableHighlightsVersion:1};rebase(doc);const checked=validateTemplate(doc);if(typeof templateId==='string'&&/^[A-Za-z0-9_.:-]{1,120}$/.test(templateId))checked.attrs={...checked.attrs,templateId};return checked;
+ doc.attrs={...doc.attrs,editableHighlightsVersion:1};rebase(doc);
+ const inspect=(n:RichNode,path:string)=>{const seen=new Set<string>();for(const mark of n.marks??[]){if(seen.has(mark.type))throw Object.assign(Error('TEMPLATE_DUPLICATE_MARK'),{code:'TEMPLATE_DUPLICATE_MARK',structure:path+'marks.'+mark.type});seen.add(mark.type);}n.content?.forEach((child,i)=>inspect(child,path+'content.'+i+'.'));};inspect(doc,'');
+ let checked:RichNode;try{checked=validateTemplate(doc);}catch(cause){throw Object.assign(Error('TEMPLATE_DOCUMENT_INVALID',{cause}),{code:'TEMPLATE_DOCUMENT_INVALID'});}if(typeof templateId==='string'&&/^[A-Za-z0-9_.:-]{1,120}$/.test(templateId))checked.attrs={...checked.attrs,templateId};return checked;
 }
 export function editableSource(id:string):CatalogTemplate{
  const network=networkTemplateSource(id);if(network)return network;
