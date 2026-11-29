@@ -12,6 +12,8 @@ const templates=[];for(const name of (await readdir(path.join(source,'sources'))
 const schemas=[];for(const name of (await readdir(path.join(source,'schemas'))).filter(n=>n.endsWith('.json')).sort())schemas.push(JSON.parse(await readFile(path.join(source,'schemas',name),'utf8')));
 const output=path.resolve('electron/template-publisher-runtime.cjs');
 await build({absWorkingDir:source,entryPoints:[path.join(source,'scripts/simple-publisher-admin.cjs')],outfile:output,bundle:true,platform:'node',format:'cjs',target:'node24',legalComments:'inline',plugins:[{name:'embedded-reviewed-sources',setup(builder){
+ // Keep validation shared with the Electron catalog reader and installer.
+ builder.onResolve({filter:/(^|[/\\])template-protocol\.cjs$/},()=>({path:'./template-protocol.cjs',external:true}));
  builder.onLoad({filter:/[/\\]scripts[/\\]validate\.cjs$/},async args=>{
   let code=await readFile(args.path,'utf8');
   const start=code.indexOf('async function schemas()'),end=code.indexOf('function checkPrivacy');
@@ -35,4 +37,3 @@ await writeFile('public/template-publisher-LICENSE.txt',notices.join('\n'));
 console.log(`Publisher snapshot ${commit}: ${templates.length} templates; runtime SHA-256 ${sha256}`);
 
 await writeFile('electron/template-simple-catalog.cjs',await readFile(path.join(source,'scripts/lib/simple-catalog.cjs')));
-await writeFile('electron/template-protocol.cjs',await readFile(path.join(source,'scripts/lib/template-protocol.cjs')));

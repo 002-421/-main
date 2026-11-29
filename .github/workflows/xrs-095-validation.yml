@@ -1,0 +1,30 @@
+name: XRS 0.4.95 Windows validation
+
+on:
+  push:
+    branches: [codex/xrs-095-formatting-continuity]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-validation:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: x-ray-report-studio
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: x-ray-report-studio/package-lock.json
+      - run: npm ci
+      - run: npm run desktop:install
+      - run: npm run build
+      - run: npm test
+      - name: Publish three toolbar-edited templates and recover a timeout in an isolated catalog
+        run: node tests/template-workflow-094-electron.mjs --formatting-continuity
