@@ -256,3 +256,17 @@ html:is([data-theme="dark"],[data-theme="amoled"]) .template-field-action{backgr
 @media(max-width:1150px){.ribbon{padding:6px 8px}.ribbon .tool-group button,.ribbon .btn,.ribbon .chip,.compact-menu>summary{padding-inline:7px}.ribbon #zoom{width:90px}}
 @media(max-width:760px){.ribbon{gap:4px}.ribbon>.tool-group{padding-right:4px}.ribbon .zoom-control>span{display:none}.toolbar-xrs{flex-wrap:wrap}.toolbar-files{order:20}.toolbar-zoom{order:21}}
 @media(max-width:760px){.ribbon>.tool-group{display:contents}.ribbon .toolbar-xrs,.ribbon .toolbar-files,.ribbon .toolbar-zoom{display:contents}}
+
+/* Export owns the entire print surface; application layout cannot offset A4 pages. */
+@media print{
+ body:has(> .export-only-editor)>:not(.export-only-editor){display:none!important}
+ body>.export-only-editor{display:block!important;margin:0!important;padding:0!important;width:210mm}
+ .report-tabs{display:none!important}
+ .export-only-editor .preview-page{display:block!important;position:relative;break-inside:avoid;page-break-inside:avoid}
+ .export-only-editor .report-content{text-align-last:auto!important}
+}
+html[data-theme="amoled"] .report-tabs{background:#000;border-color:#303030}
+html[data-theme="amoled"] .report-tab{background:#080808;border-color:#303030}
+html[data-theme="amoled"] .report-tab.active{background:#202020;border-color:#555}
+html[data-theme="amoled"] :is(.report-tab-select,.report-tab-close,.report-tab-add){color:#e4eaf2}
+html[data-theme="amoled"] :is(.report-tab:hover,.report-tab-add:hover,.report-tab-close:hover){background:#292929}

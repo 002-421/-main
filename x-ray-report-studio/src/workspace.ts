@@ -414,7 +414,7 @@ function mountExportEditor(html:string):()=>void {
  const host=document.createElement('div');
  host.className='export-only-editor';
  host.innerHTML=html;
- $('#editor').append(host);
+ document.body.append(host);
  return ()=>host.remove();
 }
 
