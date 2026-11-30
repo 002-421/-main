@@ -275,3 +275,19 @@ html[data-theme="amoled"] :is(.report-tab:hover,.report-tab-add:hover,.report-ta
 #template-publication-list .template-publication-row input[type=checkbox]{flex:0 0 auto;width:18px;height:18px;margin:0;padding:0}
 #template-publication-list .template-publication-row span{flex:1;min-width:0}
 .publication-confirmation{z-index:1500}.publication-confirmation .dialog{width:min(480px,94vw)}
+
+/* Keep native selection visible as yellow only inside pending editable ranges. */
+.report-content :is([data-template-highlight],[data-template-field][data-filled="false"],[data-template-size][data-size-filled="false"])::selection,
+.report-content :is([data-template-highlight],[data-template-field][data-filled="false"],[data-template-size][data-size-filled="false"]) *::selection {
+ background:#ffe34a;color:#172c40;
+}
+.sidebar :is(.side-action,#template-packages,#settings) {
+ width:100%;min-height:42px;padding:12px;border:1px solid var(--border);
+ border-radius:8px;font-size:12px;line-height:1.4;text-align:left;color:#254c5c;
+}
+.sidebar #template-packages {margin-top:0;}
+.sidebar :is(.side-action,#template-packages,#settings):hover {background:#e4f4f2;}
+.sidebar :is(.side-action,#template-packages,#settings):active {background:#cce9e6;}
+html:is([data-theme="dark"],[data-theme="amoled"]) .sidebar :is(.side-action,#template-packages,#settings) {color:#e4eaf2;background:#222e3b;}
+html:is([data-theme="dark"],[data-theme="amoled"]) .sidebar :is(.side-action,#template-packages,#settings):hover {background:#304353;}
+html:is([data-theme="dark"],[data-theme="amoled"]) .sidebar :is(.side-action,#template-packages,#settings):active {background:#3b5265;}

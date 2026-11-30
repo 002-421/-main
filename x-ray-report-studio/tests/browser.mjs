@@ -294,6 +294,7 @@ try{
  const templateBefore=await page.evaluate(()=>JSON.parse(localStorage.getItem('mri-alliance.templates.v4')??'{}')['head-gm']);
  const templateDownload=path.join(output,'sidebar-template.docx');await rm(templateDownload,{force:true});
  await application.evaluate(({session},dest)=>session.defaultSession.once('will-download',(_event,item)=>item.setSavePath(dest)),templateDownload);
+ await page.locator('#template-packages').click();
  await page.locator('#export-template-docx').click();
  let templateBytes,originalZip;for(let i=0;i<200;i++){try{templateBytes=await readFile(templateDownload);originalZip=unzipSync(templateBytes);if(originalZip['word/document.xml'])break;}catch{}await new Promise(r=>setTimeout(r,50));}
  assert.ok(templateBytes?.length&&originalZip?.['word/document.xml'],'separate library template export completes as a valid DOCX');const originalXml=strFromU8(originalZip['word/document.xml']);

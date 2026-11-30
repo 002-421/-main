@@ -237,9 +237,9 @@ $('#app').innerHTML=`<div class="shell">
  <aside class="sidebar" aria-label="Зоны, шаблоны и дополнительные описания">
   <button class="brand" id="brand-settings" title="Настроить врача и подпись"><span id="brand-image"></span></button>
   <div class="side-tabs"><button data-tab="templates" class="active">Зоны и шаблоны</button><button data-tab="blocks">Доп. описания</button></div>
-  <div id="template-navigation"><label class="side-label" for="modality-select">Тип исследования</label><select id="modality-select"><option value="mri">МРТ</option><option value="ct">КТ</option></select><label class="side-label area-label" for="area-select">Зона исследования</label><select id="area-select"></select><div class="side-heading">Выберите шаблон</div><div id="template-list" class="template-list"></div><button class="side-action" id="edit-template">✎ Редактировать шаблон</button><button class="side-action" id="export-template-docx">⇩ Экспортировать шаблон в Word</button><button class="side-action" id="import-template-docx">⇧ Импортировать шаблон из Word</button><button class="side-action" id="restore-template-backup">↶ Резервные копии шаблонов</button></div>
+  <div id="template-navigation"><label class="side-label" for="modality-select">Тип исследования</label><select id="modality-select"><option value="mri">МРТ</option><option value="ct">КТ</option></select><label class="side-label area-label" for="area-select">Зона исследования</label><select id="area-select"></select><div class="side-heading">Выберите шаблон</div><div id="template-list" class="template-list"></div><button class="side-action" id="edit-template">✎ Редактировать шаблон</button></div>
   <div id="block-navigation" class="hidden"><label class="side-label" for="block-search">Поиск дополнительных описаний</label><input type="search" id="block-search" placeholder="Название, находка или ключевое слово…"><div class="block-filters"><button data-block-filter="all" class="active">Все</button><button data-block-filter="custom">Мои</button></div><div class="block-create"><button id="new-block" class="btn small">＋ Создать</button><button id="save-selection" class="btn small">Сохранить выделенное</button></div><div id="block-list" class="block-list"></div></div>
-  <div class="side-bottom"><button id="template-packages">Пакеты шаблонов</button><button id="settings">⚙ Врач и настройки</button><small>Локальная работа · версия <span id="application-version">${esc(packageInfo.version)}</span></small></div>
+  <div class="side-bottom"><button class="side-action" id="template-packages">Пакеты шаблонов</button><button id="settings">⚙ Врач и настройки</button><small>Локальная работа · версия <span id="application-version">${esc(packageInfo.version)}</span></small></div>
  </aside>
  <main class="main">
   <header class="topbar"><div class="document-heading"><strong id="document-name">Новое описание</strong><small id="save-state" hidden>Сохранено на компьютере</small></div><div class="top-actions"><button id="toggle-sidebar" class="btn icon-button" title="Показать меню">☰</button><button id="new-report" class="btn">＋ Заключение</button><button id="open-report" class="btn">Открыть</button><button id="copy-report" class="btn">Копировать</button><button id="copy-for-ai" class="btn" type="button">Копировать для ИИ</button><div class="save-menu"><button id="save-menu-toggle" class="btn primary" type="button" aria-expanded="false" aria-controls="save-menu-items">Сохранить</button><div id="save-menu-items" class="save-menu-items" hidden><button id="save-docx" class="btn" type="button">Word (.docx)</button><button id="export-pdf" class="btn" type="button">PDF (.pdf)</button></div></div></div></header>
@@ -801,7 +801,7 @@ document.addEventListener('scroll',closeSaveMenu,true);
 document.addEventListener('click',event=>{if(!(event.target as HTMLElement).closest('.save-menu'))closeSaveMenu();});
 saveMenu.addEventListener('keydown',event=>{if(event.key==='Escape'){closeSaveMenu();saveMenuToggle.focus();event.stopPropagation();}});
 $('#save-docx').onclick=()=>{closeSaveMenu();void saveWord();};$('#open-report').onclick=()=>($('#report-file') as HTMLInputElement).click();
-$('#export-template-docx').onclick=async()=>{
+const exportActiveTemplate=async()=>{
  if(templateMode){toast('Сначала завершите редактирование текущего шаблона.',true);return;}
  try{
   const template=reportTemplates.find(item=>item.id===activeTemplateId);if(!template)throw new Error('Шаблон не найден.');
@@ -811,7 +811,7 @@ $('#export-template-docx').onclick=async()=>{
   download(blob,`${safeName}.docx`);toast(`Шаблон «${template.title}» экспортирован в Word.`);
  }catch(error){toast(`Не удалось экспортировать шаблон: ${(error as Error).message}`,true);}
 };
-$('#import-template-docx').onclick=()=>{if(templateMode){toast('Сначала завершите редактирование шаблона.',true);return;}($('#template-file') as HTMLInputElement).click();};
+const importActiveTemplate=()=>{if(templateMode){toast('Сначала завершите редактирование шаблона.',true);return;}($('#template-file') as HTMLInputElement).click();};
 $('#template-file').onchange=async event=>{
  const input=event.target as HTMLInputElement,file=input.files?.[0];input.value='';if(!file)return;
  try{
@@ -856,7 +856,7 @@ $('#template-file').onchange=async event=>{
   });
  }catch(error){toast(`Не удалось импортировать шаблон: ${(error as Error).message}`,true);}
 };
-$('#restore-template-backup').onclick=()=>{
+const showTemplateBackups=()=>{
  const backupKey='mri-alliance.template-backups.v1';let backups:unknown[];
  try{backups=JSON.parse(localStorage.getItem(backupKey)??'[]');if(!Array.isArray(backups))throw new Error();}catch{toast('Не удалось прочитать резервные копии шаблонов.',true);return;}
  const current=backups.map((entry,index)=>({entry,index})).filter(({entry})=>entry&&typeof entry==='object'&&typeof (entry as any).templateId==='string'&&reportTemplates.some(t=>t.id===(entry as any).templateId)&&Boolean((entry as any).doc?.type==='doc'));
@@ -937,7 +937,10 @@ function packagePreview(doc:RichNode){const host=document.createElement('div'),v
 $('#template-packages').onclick=()=>{
  if(templateMode){toast('Завершите редактирование шаблона.',true);return;}
  const library=packageLibrary(),zones=[...new Set(library.map(t=>t.areaId))];
- const d=dialog('Шаблоны Word для медицинской проверки',`<p>Экспортируется библиотека шаблонов, без открытых протоколов, настроек врача и словаря. Перед передачей проверьте собственные правки шаблонов на персональные данные.</p><label>Зона <select id="package-zone">${zones.map(id=>`<option value="${esc(id)}">${esc(areas.find(a=>a.id===id)?.title??id)}</option>`).join('')}</select></label><label>Группа <select id="package-group"><option>МРТ</option><option>КТ</option></select></label><p id="package-count"></p><button class="btn" id="package-select-all">Выбрать все в группе</button><div id="package-list" class="package-selection"></div><hr><label>Проверить пакет без применения <input id="package-file" type="file" accept=".docx"><small>Для группового ZIP распакуйте архив и импортируйте утверждённые DOCX по одному.</small></label><p>Экспортируется DOCX на каждый шаблон; группа скачивается ZIP. В Word включено отслеживание исправлений. Каждый DOCX импортируется отдельно после разрешения всех исправлений.</p>`, '<button class="btn" data-close>Закрыть</button><button class="btn" id="package-rollback">Восстановить предыдущий импорт</button><button class="btn primary" id="package-export">Экспортировать выбранные</button>');
+ const d=dialog('Шаблоны Word для медицинской проверки',`<div class="template-field-actions"><button class="btn" id="export-template-docx">Экспортировать текущий шаблон в Word</button><button class="btn" id="import-template-docx">Импортировать шаблон из Word</button><button class="btn" id="restore-template-backup">Резервные копии шаблонов</button></div><p>Экспортируется библиотека шаблонов, без открытых протоколов, настроек врача и словаря. Перед передачей проверьте собственные правки шаблонов на персональные данные.</p><label>Зона <select id="package-zone">${zones.map(id=>`<option value="${esc(id)}">${esc(areas.find(a=>a.id===id)?.title??id)}</option>`).join('')}</select></label><label>Группа <select id="package-group"><option>МРТ</option><option>КТ</option></select></label><p id="package-count"></p><button class="btn" id="package-select-all">Выбрать все в группе</button><div id="package-list" class="package-selection"></div><hr><label>Проверить пакет без применения <input id="package-file" type="file" accept=".docx"><small>Для группового ZIP распакуйте архив и импортируйте утверждённые DOCX по одному.</small></label><p>Экспортируется DOCX на каждый шаблон; группа скачивается ZIP. В Word включено отслеживание исправлений. Каждый DOCX импортируется отдельно после разрешения всех исправлений.</p>`, '<button class="btn" data-close>Закрыть</button><button class="btn" id="package-rollback">Восстановить предыдущий импорт</button><button class="btn primary" id="package-export">Экспортировать выбранные</button>');
+ (d.querySelector('#export-template-docx') as HTMLButtonElement).onclick=exportActiveTemplate;
+ (d.querySelector('#import-template-docx') as HTMLButtonElement).onclick=importActiveTemplate;
+ (d.querySelector('#restore-template-backup') as HTMLButtonElement).onclick=showTemplateBackups;
  const zone=d.querySelector<HTMLSelectElement>('#package-zone')!,group=d.querySelector<HTMLSelectElement>('#package-group')!;
  if(zones.includes('head'))zone.value='head';
  const list=()=>{const items=library.filter(t=>t.areaId===zone.value&&t.group===group.value);d.querySelector('#package-count')!.textContent=`Шаблонов в группе: ${items.length}`;d.querySelector('#package-list')!.innerHTML=items.map(t=>`<label><input type="checkbox" data-package-id="${esc(t.id)}"> ${esc(t.title)}</label>`).join('');};zone.onchange=group.onchange=list;list();

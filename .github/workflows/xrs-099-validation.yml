@@ -1,0 +1,40 @@
+name: XRS 0.4.99 fill template export and sidebar
+on:
+  push:
+    branches: [codex/xrs-099-fill-template-sidebar]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-validation:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: x-ray-report-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: x-ray-report-studio/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run desktop:install
+      - run: npm run build
+      - run: npm test
+      - run: node tests/ui-099-electron.mjs
+      - run: node tests/template-workflow-098-electron.mjs --formatting-continuity
+      - run: python scripts/package_setup.py --candidate-output test-output/release-099
+      - run: python scripts/verify_setup_package.py --zip test-output/release-099/X-ray_Report_Studio_Windows_Setup.zip --source-electron electron --version 0.4.99
+      - run: node tests/release-099-updater-electron.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xrs-099-acceptance
+          path: |
+            x-ray-report-studio/test-output/ui-099/
+            x-ray-report-studio/test-output/release-099/upgrade-098-099.json

@@ -16,7 +16,7 @@ test('eight DOCX template exports preserve all 40 original native field IDs and 
   assert.equal(row.status,'unchanged');
   assert.deepEqual(editableHighlightStructure(row.after).fields.map(f=>f.id),editableHighlightStructure(item.doc).fields.map(f=>f.id),t.id);
   assert.equal(row.sourceSha256,createHash('sha256').update(source).digest('hex'));
-  assert.equal(row.baseSha256,await sha256Doc(sanitizeTemplateForExport(item.doc)));
+  assert.equal(row.baseSha256,await sha256Doc(sanitizeTemplateForExport(item.doc,true)));
   const files=unzipSync(source);files['word/document.xml']=strToU8(strFromU8(files['word/document.xml']).replace(/(<w:t(?:\s[^>]*)?>)([^<]+)/,'$1Уточнено $2'));
   // Special fields in arbitrary edited Word XML cannot be guessed by matching prose.
   await assert.rejects(inspectTemplateDocx(zipSync(files),[item]),/templateField|служебных разделов/,t.id);

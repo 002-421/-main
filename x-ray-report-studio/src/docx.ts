@@ -1,3 +1,4 @@
+import {sanitizeTemplateForExport} from './template-sanitizer.ts';
 import { LEGACY_RULE_THICKNESS, RULE_GAP_PT, manualFillColor, ruleThickness } from './report-format-options.ts';
 import { previewPageLayout } from './page-geometry.ts';
 import { preparePrintDocument, type PrintBox } from './print-document.ts';
@@ -579,6 +580,7 @@ export async function recoverDocx(input: ArrayBuffer | Uint8Array | Blob): Promi
 
 /** Generate a real, editable Word document entirely on this device. */
 export async function exportDocx(doc: RichNode, options: DocxOptions = {}): Promise<Blob> {
+  if(options.kind==='template')doc=sanitizeTemplateForExport(doc,true);
   const draft = { format: 'mri-report-studio', version: draftVersion, profile: options.profile ?? 'brain', doc, customModules: options.customModules ?? [], cache: options.cache ?? {}, kind: options.kind ?? 'report', templateId: validatedTemplateId(options.templateId) };
   validateDraft(draft);
   validatedCache(draft.cache);

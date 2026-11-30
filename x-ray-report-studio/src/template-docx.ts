@@ -23,7 +23,7 @@ function wordComments(xml: string) {
 }
 
 export async function exportTemplateDocx(item: TemplateDocxItem, appVersion: string, fonts?: EmbeddedDocxFont[]) {
-  const doc = validateTemplate(sanitizeTemplateForExport(item.doc));
+  const doc = validateTemplate(sanitizeTemplateForExport(item.doc,true));
   const templateVersion = VERSION.test(item.templateVersion ?? '') ? item.templateVersion! : INITIAL_TEMPLATE_VERSION;
   const hash = await sha256Doc(doc);
   return exportDocx(doc, {
@@ -39,7 +39,7 @@ export async function exportTemplateDocxGroup(items: TemplateDocxItem[], appVers
   const files: Record<string, Uint8Array> = {}, manifest = [];
   for (const item of items) {
     const blob = await exportTemplateDocx(item, appVersion, fonts), name = `${escaped(item.title)}-${item.id}.docx`;
-    const sanitized = validateTemplate(sanitizeTemplateForExport(item.doc));
+    const sanitized = validateTemplate(sanitizeTemplateForExport(item.doc,true));
     files[name] = new Uint8Array(await blob.arrayBuffer());
     const docxSha256=[...new Uint8Array(await crypto.subtle.digest('SHA-256',files[name] as Uint8Array<ArrayBuffer>))].map(v=>v.toString(16).padStart(2,'0')).join('');
     manifest.push({ id: item.id, title: item.title, areaId: item.areaId,
@@ -81,9 +81,16 @@ export async function inspectTemplateDocx(input: Uint8Array | ArrayBuffer | Blob
   if (!current) throw Error('Неизвестный ID шаблона.');
   if (current.areaId !== meta.areaId) throw Error('Шаблон перемещён в другую зону после экспорта. Экспортируйте его заново.');
   const currentVersion = VERSION.test(current.templateVersion ?? '') ? current.templateVersion! : INITIAL_TEMPLATE_VERSION;
-  const baseHash = await sha256Doc(sanitizeTemplateForExport(current.doc)), after = validateTemplate(imported.doc);
+  let base=sanitizeTemplateForExport(current.doc,true);
+  let baseHash=await sha256Doc(base);
+  if(baseHash!==meta.baseSha256){
+    const legacy=sanitizeTemplateForExport(current.doc);
+    const legacyHash=await sha256Doc(legacy);
+    if(legacyHash===meta.baseSha256){base=legacy;baseHash=legacyHash;}
+  }
+  const after=validateTemplate(imported.doc);
   if (imported.editedInWord) {
-    assertTemplateFieldContinuity(sanitizeTemplateForExport(current.doc),after);
+    assertTemplateFieldContinuity(base,after);
     if (imported.importWarnings?.length) throw Error('DOCX содержит неподдерживаемые изменения структуры или стилей. Импорт отменён; требуется проверка пакета интеграции.');
   }
   const sourceSha256=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes as Uint8Array<ArrayBuffer>))].map(value=>value.toString(16).padStart(2,'0')).join('');
