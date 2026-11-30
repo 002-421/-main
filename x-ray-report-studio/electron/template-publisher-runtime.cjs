@@ -8209,7 +8209,7 @@ async function handleEnvelope(envelope, publisher = new SimplePublisher()) {
     }
     return { protocolVersion: 2, operationId: envelope.operationId, status: result.status === "published" ? "PUBLISHED" : result.status === "up-to-date" ? "UP_TO_DATE" : result.status === "prepared" ? "PREPARED" : "VALIDATED", error: null, result };
   } catch (error) {
-    return { protocolVersion: 2, operationId: envelope?.operationId ?? null, status: "FAILED", error: /^[A-Z0-9_]{1,100}$/.test(error.code ?? "") ? error.code : "PUBLICATION_FAILED", result: null, diagnostic: { errorType: /^[A-Za-z]{1,40}$/.test(error.name ?? "") ? error.name : "Error", phase: /^[a-z-]{1,40}$/.test(error.phase ?? "") ? error.phase : null, httpStatus: Number.isInteger(error.httpStatus) ? error.httpStatus : null, requestId: typeof error.requestId === "string" && /^[A-Za-z0-9:-]{1,100}$/.test(error.requestId) ? error.requestId : null, operationId: /^[a-f0-9-]{36}$/.test(error.operationId ?? "") ? error.operationId : null } };
+    return { protocolVersion: 2, operationId: envelope?.operationId ?? null, status: "FAILED", error: /^[A-Z0-9_]{1,100}$/.test(error.code ?? "") ? error.code : "PUBLICATION_FAILED", result: null, diagnostic: { ...require('./template-diagnostics.cjs').safeError(error), errorType: /^[A-Za-z]{1,40}$/.test(error.name ?? "") ? error.name : "Error", phase: /^[a-z-]{1,40}$/.test(error.phase ?? "") ? error.phase : null, httpStatus: Number.isInteger(error.httpStatus) ? error.httpStatus : null, requestId: typeof error.requestId === "string" && /^[A-Za-z0-9:-]{1,100}$/.test(error.requestId) ? error.requestId : null, operationId: /^[a-f0-9-]{36}$/.test(error.operationId ?? "") ? error.operationId : null } };
   }
 }
 if (require.main === module) (async () => {

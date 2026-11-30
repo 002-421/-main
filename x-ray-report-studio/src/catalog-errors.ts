@@ -6,11 +6,17 @@ export function safeCatalogError(error:unknown){
  if(/Локальная редакция изменила структуру/.test(raw))code='LOCAL_STRUCTURE_MISMATCH';
  if(/Некорректный шаблон: проверьте разделы, поля и форматирование/.test(raw))code='TEMPLATE_DOCUMENT_INVALID';
  if(!/^[A-Z][A-Z0-9_]{1,80}$/.test(code))code='CATALOG_OPERATION_FAILED';
+ let diagnostic:Record<string,string>={};
+ try{
+  const data=JSON.parse(raw.slice(raw.lastIndexOf('{')));
+  for(const key of ['templateId','fieldId','reason','sourceCatalogVersion','targetCatalogVersion','sourceTemplateVersion','targetTemplateVersion'])
+   if(typeof data[key]==='string'&&/^[A-Za-z0-9_.:-]{1,120}$/.test(data[key]))diagnostic[key]=data[key];
+ }catch{}
  const structure=typeof value?.structure==='string'&&/^(?:content\.\d+\.)*marks\.[A-Za-z]{1,40}$/.test(value.structure)?value.structure:undefined;
- return {code,message:reasons[code]??'Операция остановлена. Рабочие данные сохранены.',structure};
+ return {diagnostic,code,message:reasons[code]??'Операция остановлена. Рабочие данные сохранены.',structure};
 }
 export function catalogErrorDetails(host:HTMLElement,status:HTMLElement){
  const button=document.createElement('button'),details=document.createElement('section'),text=document.createElement('pre'),copy=document.createElement('button');button.className=copy.className='btn';button.type=copy.type='button';button.textContent='Подробности ошибки';copy.textContent='Скопировать сведения';text.tabIndex=0;text.style.userSelect='text';button.hidden=details.hidden=true;details.append(text,copy);status.after(button,details);button.onclick=()=>{details.hidden=!details.hidden;};
  copy.onclick=async()=>{try{const desktop=Reflect.get(window,'desktop') as {copyPlainText?:(text:string)=>Promise<void>}|undefined;if(desktop?.copyPlainText)await desktop.copyPlainText(text.textContent??'');else await navigator.clipboard.writeText(text.textContent??'');copy.textContent='Скопировано';}catch{copy.textContent='Выделите и скопируйте сведения ниже';details.hidden=false;text.focus();}};
- return {clear(){button.hidden=details.hidden=true;text.textContent='';copy.textContent='Скопировать сведения';},show(error:unknown,stage:string,templateId?:string){const info=safeCatalogError(error);text.textContent='Код: '+info.code+'\nЭтап: '+stage+(templateId?'\nШаблон: '+templateId:'')+(info.structure?'\nСтруктура: '+info.structure:'')+'\n'+info.message;button.hidden=false;details.hidden=true;copy.textContent='Скопировать сведения';return info;}};
+ return {clear(){button.hidden=details.hidden=true;text.textContent='';copy.textContent='Скопировать сведения';},show(error:unknown,stage:string,templateId?:string){const info=safeCatalogError(error);text.textContent='Код: '+info.code+'\nЭтап: '+stage+(templateId?'\nШаблон: '+templateId:'')+(info.structure?'\nСтруктура: '+info.structure:'')+Object.entries(info.diagnostic).map(([key,value])=>'\n'+key+': '+value).join('')+'\n'+info.message;button.hidden=false;details.hidden=true;copy.textContent='Скопировать сведения';return info;}};
 }

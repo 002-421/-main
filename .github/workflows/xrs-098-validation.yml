@@ -1,0 +1,39 @@
+name: XRS 0.4.98 paragraph continuity and catalog upgrade
+on:
+  push:
+    branches: [codex/xrs-098-paragraph-continuity]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-validation:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: x-ray-report-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: x-ray-report-studio/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run desktop:install
+      - run: npm run build
+      - run: npm test
+      - run: node tests/catalog-098-acceptance.mjs
+      - run: node tests/template-workflow-098-electron.mjs --formatting-continuity
+      - run: python scripts/package_setup.py --candidate-output test-output/release-098
+      - run: python scripts/verify_setup_package.py --zip test-output/release-098/X-ray_Report_Studio_Windows_Setup.zip --source-electron electron --version 0.4.98
+      - run: node tests/release-098-updater-electron.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xrs-098-acceptance
+          path: |
+            x-ray-report-studio/test-output/release-098/upgrade-097-098.json

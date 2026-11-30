@@ -132,14 +132,25 @@ function validateDocument(doc,{allowedImages=[]}={}){
 function validateTemplate(t,options){
  keys(t,['id','title','areaId','areaTitle','modality','templateVersion','minimumXrsVersion','doc','retired'],['id','title','areaId','areaTitle','modality','templateVersion','minimumXrsVersion','doc']);if(t.retired!==undefined)check(typeof t.retired==='boolean','TEMPLATE_STATUS');check(ID.test(t.id)&&ID.test(t.areaId),'ID');string(t.title,200);string(t.areaTitle,200);check(['MRI','CT'].includes(t.modality),'MODALITY');check((t.modality==='CT')===t.id.startsWith('ct-')&&(t.modality==='CT')===t.areaId.startsWith('ct-'),'MODALITY');version(t.templateVersion);version(t.minimumXrsVersion);validateDocument(t.doc,options);check(canonical((t.doc.content??[]).map(n=>n.type==='reportSection'?n.attrs.id:null))===canonical(['header','description','conclusion','signature']),'SERVICE_SECTIONS');const fields=structure(t.doc).fields;check(['.number','.patient','.birthdate','.reportdate'].every(s=>fields.some(f=>f.id.endsWith(s)))&&fields.some(f=>f.id==='HEAD.BASE.2.FIELD.0043'),'SERVICE_FIELDS');return t;
 }
-function continuity(before,after){
+function continuity(before,after,context={}){
  const added=new Set();
  const old=before.contract??structure(before.doc),next=structure(after.doc,added);
  // Preserve the ordered contract for all existing fields. Only newly authored
  // inline fields can be inserted without a change to that contract.
  const existing=new Set(old.fields.map(field=>field.id));
  const retained=next.fields.filter(field=>existing.has(field.id)||!added.has(field.id));
- check(canonical(old.fields)===canonical(retained)&&canonical(old.sections)===canonical(next.sections),'FIELD_CONTINUITY');
+ if(canonical(old.fields)!==canonical(retained)||canonical(old.sections)!==canonical(next.sections)){
+  const fields=new Map(next.fields.map(field=>[field.id,field]));
+  const missing=old.fields.find(field=>!fields.has(field.id));
+  const changed=old.fields.find(field=>fields.has(field.id)&&fields.get(field.id).hint!==field.hint);
+  const unexpected=retained.find(field=>!existing.has(field.id));
+  const error=Object.assign(new Error('FIELD_CONTINUITY'),{
+   name:'TemplateProtocolError',code:'FIELD_CONTINUITY',templateId:after.id,
+   reason:missing?'REQUIRED_FIELD_MISSING':changed?'REQUIRED_FIELD_CHANGED':unexpected?'UNSUPPORTED_FIELD_TRANSFORMATION':'INVALID_FIELD_STRUCTURE',
+   fieldId:(missing??changed??unexpected)?.id??null,
+   sourceTemplateVersion:before.templateVersion,targetTemplateVersion:after.templateVersion,...context});
+  throw error;
+ }
  // Paragraph and size prompts can be deliberately added/removed by an editor,
  // but surviving IDs must retain meaning. Native field IDs are never replaced.
  const sizes=new Map(old.sizes.map(s=>[s.id,s.original]));check(next.sizes.every(s=>!sizes.has(s.id)||sizes.get(s.id)===s.original),'SIZE_CONTINUITY');check(before.id===after.id&&before.modality===after.modality,'ID_CONTINUITY');}

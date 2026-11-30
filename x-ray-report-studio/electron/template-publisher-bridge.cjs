@@ -24,7 +24,8 @@ function createPublisherBridge({context,executable=process.execPath,spawnProcess
    child.stderr.on('data',()=>{}); // Never forward subprocess output or credential-bearing diagnostics.
    child.on('close',code=>{if(done)return;let result;try{result=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));}catch{return fail('PUBLISHER_IPC_RESPONSE');}
     if(result.protocolVersion!==2||result.operationId!==operationId||!['PREPARED','VALIDATED','PUBLISHED','UP_TO_DATE','FAILED'].includes(result.status))return fail('PUBLISHER_PROTOCOL_VERSION');
-    if(code!==0||result.error){const errorCode=typeof result.error==='string'&&/^[A-Z0-9_]{1,100}$/.test(result.error)?result.error:'PUBLISHER_PROCESS_FAILED';return fail(errorCode);}
+    if(code!==0||result.error){const errorCode=typeof result.error==='string'&&/^[A-Z0-9_]{1,100}$/.test(result.error)?result.error:'PUBLISHER_PROCESS_FAILED';const error=Object.assign(Error(errorCode),require('./template-diagnostics.cjs').safeError({...result.diagnostic,code:errorCode}));
+      finish(error);return;}
     finish(null,result.result);
    });child.stdin.end(input);
   });
