@@ -1,0 +1,44 @@
+name: XRS 0.4.97 fields save menu and upgrade
+on:
+  push:
+    branches: [codex/xrs-097-fields-save-menu]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-validation:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: x-ray-report-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: x-ray-report-studio/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run desktop:install
+      - run: npm run build
+      - run: npm test
+      - run: node node_modules/playwright-core/cli.js install chromium
+      - run: node tests/fields-save-menu-097-browser.mjs
+      - run: node tests/template-workflow-094-electron.mjs --formatting-continuity
+      - run: node tests/export-096-electron.mjs
+      - run: python -m pip install PyMuPDF==1.26.6
+      - run: python tests/verify-export-096.py
+      - run: python scripts/package_setup.py --candidate-output test-output/release-097
+      - run: python scripts/verify_setup_package.py --zip test-output/release-097/X-ray_Report_Studio_Windows_Setup.zip --source-electron electron --version 0.4.97
+      - run: node tests/release-097-updater-electron.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xrs-097-acceptance
+          path: |
+            x-ray-report-studio/test-output/export-096/
+            x-ray-report-studio/test-output/release-097/upgrade-096-097.json

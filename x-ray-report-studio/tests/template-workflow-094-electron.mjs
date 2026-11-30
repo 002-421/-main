@@ -112,6 +112,21 @@ async function verifyFormattingContinuity(owner,doctor,templates){
   const state=await client.page.evaluate(()=>window.desktop.templateCatalogState());
   assert.equal(state.version,'1.0.7');
   for(const [id,doc] of expected)assert.deepEqual(state.templates.find(row=>row.id===id).doc,doc,id);
+  await client.page.locator('.dialog [data-close]').first().click();
+  await client.page.locator('[data-tab="templates"]').click();
+  await client.page.locator('#area-select').selectOption('spine');
+  await client.page.locator('[data-template="spine-kkop"]').click();
+  await client.page.locator('#editor .report-content').evaluate(el=>{
+   const editor=el.editor;let range;
+   editor.state.doc.descendants((node,pos)=>{
+    if(node.isText&&node.marks.some(mark=>mark.type.name==='templateField'&&mark.attrs.id.startsWith('local.editable.')))range={from:pos,to:pos+node.nodeSize};
+   });
+   if(!range)throw Error('PUBLISHED_LOCAL_FIELD_MISSING');
+   editor.view.focus();editor.commands.setTextSelection(range);
+  });
+  await client.page.keyboard.insertText('SYNTHETIC completed');
+  assert.equal(await client.page.locator('#editor [data-field-id^="local.editable."]').first().getAttribute('data-filled'),'true');
+
  }
  const data=p.parse(p.unzip(releases[1].assets.find(asset=>asset.name==='catalog.xrszip').bytes,{catalog:true})['catalog.json'],p.LIMITS.archive);
  for(const source of templates.filter(row=>!expected.has(row.id)))assert.deepEqual(data.templates.find(row=>row.id===source.id),source,source.id);

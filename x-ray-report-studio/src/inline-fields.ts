@@ -24,6 +24,11 @@ export function prepareInlineDocument(input: RichNode, trackOriginal = true): Ri
       const value = String(node.attrs?.value ?? '');
       return { type: 'text', text: value.trim() ? value : hint, marks: [...(node.marks ?? []).filter(m => m.type !== 'templateField'), { type: 'templateField', attrs: { id: String(node.attrs?.id ?? crypto.randomUUID()), hint, original: hint, filled: Boolean(value.trim()) } }] };
     }
+    // Published legacy service fields carried a second, static yellow layer.
+    // The structural field owns this color and clears it on completion.
+    if(node.marks?.some(mark=>mark.type==='templateField')){
+      node.marks=node.marks.filter(mark=>!(mark.type==='highlight'&&/^(#ffff00|yellow)$/i.test(String(mark.attrs?.color??''))));
+    }
     if (node.content) node.content = node.content.map(walk);
     if (trackOriginal && ['paragraph', 'heading'].includes(node.type) && node.attrs?.templateOriginal == null) node.attrs = { ...node.attrs, templateOriginal: visibleText(node) };
     return node;

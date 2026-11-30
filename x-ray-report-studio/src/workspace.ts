@@ -787,7 +787,17 @@ function confirmYellowExport(continueExport:()=>void){if(!hasYellowFields(json()
 async function saveWord(confirmed=false,originalLayout=false){if(!confirmed&&!confirmYellowExport(()=>void saveWord(true)))return;const button=$('#save-docx') as HTMLButtonElement;if(button.disabled)return;button.disabled=true;try{if(!templateMode)saveLocal();const savedReport={id:activeReportId,snapshot:JSON.stringify(json())};const plan=templateMode||originalLayout?undefined:await getReportPrintPlan();if(savedReport.id!==activeReportId||savedReport.snapshot!==JSON.stringify(json()))throw new Error('Документ изменился во время подготовки сохранения. Повторите сохранение.');const doc=plan?attachDoctorStamp(plan.document,settings.doctorStamps,settings.doctorStampSizes,settings.doctorStampHeights,settings.doctorStampPositions):exportDocument(),name=filename('.docx');const fonts=await embeddedFonts();const blob=await exportDocx(doc,{profile:profileForTemplate(),templateId:activeTemplateId,fonts,printBox:plan?.box,releaseDescriptionKeep:plan?.releaseDescriptionKeep,kind:templateMode?'template':'report'});download(blob,name,savedReport);toast('Документ Word подготовлен для сохранения.');}catch(e){if(e instanceof PrintLayoutError&&!originalLayout)showPrintLimitation(e);else toast(`Не удалось сохранить Word: ${(e as Error).message}`,true);}finally{button.disabled=false;}}
 const saveMenu=$('#save-menu-items');const saveMenuToggle=$('#save-menu-toggle');
 function closeSaveMenu(){saveMenu.hidden=true;saveMenuToggle.setAttribute('aria-expanded','false');}
-saveMenuToggle.onclick=()=>{saveMenu.hidden=!saveMenu.hidden;saveMenuToggle.setAttribute('aria-expanded',String(!saveMenu.hidden));};
+saveMenuToggle.onclick=()=>{
+ saveMenu.hidden=!saveMenu.hidden;
+ saveMenuToggle.setAttribute('aria-expanded',String(!saveMenu.hidden));
+ if(!saveMenu.hidden){
+  const anchor=saveMenuToggle.getBoundingClientRect(),menu=saveMenu.getBoundingClientRect();
+  saveMenu.style.left=Math.max(8,Math.min(anchor.right-menu.width,window.innerWidth-menu.width-8))+'px';
+  saveMenu.style.top=Math.max(8,Math.min(anchor.bottom+6,window.innerHeight-menu.height-8))+'px';
+ }
+};
+window.addEventListener('resize',closeSaveMenu);
+document.addEventListener('scroll',closeSaveMenu,true);
 document.addEventListener('click',event=>{if(!(event.target as HTMLElement).closest('.save-menu'))closeSaveMenu();});
 saveMenu.addEventListener('keydown',event=>{if(event.key==='Escape'){closeSaveMenu();saveMenuToggle.focus();event.stopPropagation();}});
 $('#save-docx').onclick=()=>{closeSaveMenu();void saveWord();};$('#open-report').onclick=()=>($('#report-file') as HTMLInputElement).click();
