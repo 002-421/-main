@@ -291,3 +291,10 @@ html[data-theme="amoled"] :is(.report-tab:hover,.report-tab-add:hover,.report-ta
 html:is([data-theme="dark"],[data-theme="amoled"]) .sidebar :is(.side-action,#template-packages,#settings) {color:#e4eaf2;background:#222e3b;}
 html:is([data-theme="dark"],[data-theme="amoled"]) .sidebar :is(.side-action,#template-packages,#settings):hover {background:#304353;}
 html:is([data-theme="dark"],[data-theme="amoled"]) .sidebar :is(.side-action,#template-packages,#settings):active {background:#3b5265;}
+
+#block-navigation :is(#additional-area,#additional-category){width:100%;margin-bottom:6px}
+#additional-version{font-size:11px;line-height:1.6;margin:8px 0}
+.block-card>small{display:block;font-size:10px;line-height:1.5;margin-top:8px;color:var(--muted)}
+#block-editor{border:1px solid var(--border);border-radius:8px}
+#block-editor .report-content{min-height:180px;padding:14px;font-size:12pt}
+#template-navigation #template-packages{margin-top:8px;flex-shrink:0}

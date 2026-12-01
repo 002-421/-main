@@ -1,7 +1,7 @@
-name: XRS 0.4.99 fill template export and sidebar
+name: XRS 0.5.1 additional catalog candidate validation
 on:
   push:
-    branches: [codex/xrs-099-fill-template-sidebar]
+    branches: [codex/xrs-0100-additional-catalog]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,14 +27,19 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: node tests/ui-099-electron.mjs
+      - run: node tests/ui-100-electron.mjs
       - run: node tests/template-workflow-098-electron.mjs --formatting-continuity
-      - run: python scripts/package_setup.py --candidate-output test-output/release-099
-      - run: python scripts/verify_setup_package.py --zip test-output/release-099/X-ray_Report_Studio_Windows_Setup.zip --source-electron electron --version 0.4.99
-      - run: node tests/release-099-updater-electron.mjs
+      - run: python scripts/package_setup.py --candidate-output test-output/release-100
+      - run: python scripts/verify_setup_package.py --zip test-output/release-100/X-ray_Report_Studio_Windows_Setup.zip --source-electron electron --version 0.5.1
+      - run: node tests/release-100-updater-electron.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: xrs-099-acceptance
+          name: xrs-051-acceptance
           path: |
             x-ray-report-studio/test-output/ui-099/
-            x-ray-report-studio/test-output/release-099/upgrade-098-099.json
+            x-ray-report-studio/test-output/ui-100/
+            x-ray-report-studio/test-output/release-100/X-ray_Report_Studio_Windows_Setup.zip
+            x-ray-report-studio/test-output/release-100/update-events.json
+            x-ray-report-studio/catalogs/additional-descriptions/catalog.json
+            x-ray-report-studio/test-output/release-100/upgrade-099-051.json

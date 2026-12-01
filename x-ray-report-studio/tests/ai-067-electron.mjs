@@ -43,23 +43,18 @@ try{
  const typo=page.locator('.ai-review-spelling').filter({hasText:'дстрофических'}).first();await typo.waitFor({timeout:30000});await typo.click({button:'right'});await page.getByRole('button',{name:'дистрофических',exact:true}).click();assert.match(await page.locator('.report-content').innerText(),/дистрофических/u);
  await page.keyboard.press('Control+z');assert.match(await page.locator('.report-content').innerText(),/дстрофических/u);
  await page.keyboard.press('Control+y');assert.match(await page.locator('.report-content').innerText(),/дистрофических/u);
- stage='clipboard-privacy';
- await page.locator('#copy-for-ai').click();const preview=page.locator('#ai-copy-text');await preview.waitFor();const before=await preview.inputValue();assert.ok(before.includes('Экструзии L1/2'));assert.ok(before.includes('Иванов Иван'));assert.ok(!before.includes('Пациент:'));
- assert.equal(await page.locator('#ai-copy-confirm').count(),0);await page.locator('#ai-copy-commit').click();assert.equal(await app.evaluate(({clipboard})=>clipboard.readText()),'','unresolved personal data must never enter clipboard');
- await preview.fill(before.replace('Осмотрел Иванов Иван.',''));assert.equal(await page.locator('#ai-copy-confirm').count(),0);
- await app.evaluate(({clipboard})=>{globalThis.__xrsOriginalClipboardWrite=clipboard.writeText;clipboard.writeText=async()=>{throw new Error('SYNTHETIC_CLIPBOARD_REFUSED');};});
- await page.locator('#ai-copy-commit').click();await page.getByText('Буфер обмена недоступен. Текст не скопирован. Предпросмотр сохранён.',{exact:true}).waitFor();
- assert.equal(await preview.isVisible(),true);assert.ok((await preview.inputValue()).includes('Экструзии L1/2'));assert.equal(await app.evaluate(({clipboard})=>clipboard.readText()),'');
- await app.evaluate(({clipboard})=>{clipboard.writeText=globalThis.__xrsOriginalClipboardWrite;delete globalThis.__xrsOriginalClipboardWrite;});
- await page.locator('#ai-copy-commit').click();
- const copied=await app.evaluate(({clipboard})=>clipboard.readText());assert.ok(copied.includes('Экструзии L1/2'));assert.ok(!copied.includes('Иванов')&&!copied.includes('Пациент:')&&!copied.includes('Тестовый Врач'));
- const formats=await app.evaluate(async({clipboard})=>(await clipboard.read()).flatMap(item=>item.types));assert.ok(formats.includes('text/plain'));assert.ok(!formats.some(x=>/html|image|json/i.test(x)),JSON.stringify(formats));
+ stage='full-report-clipboard';
+ assert.equal(await page.locator('#copy-for-ai,.copy-menu').count(),0);
+ const expectedCopy=await page.locator('#editor .report-content').evaluate(el=>el.editor.getText());
+ await page.locator('#copy-report').click();await page.getByRole('status').filter({hasText:'Описание скопировано с форматированием'}).waitFor();
+ const copied=await app.evaluate(({clipboard})=>clipboard.readText());assert.equal(copied,expectedCopy);assert.ok(copied.includes('Экструзии L1/2'));assert.ok(copied.includes('Иванов'));
+ const formats=await app.evaluate(async({clipboard})=>(await clipboard.read()).flatMap(item=>item.types));assert.ok(formats.includes('text/plain')&&formats.includes('text/html'));
  stage='windows-native-clipboard';
  if(process.platform==='win32'){const native=execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command','[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((Get-Clipboard -Raw)))'],{encoding:'utf8'}).trim();assert.equal(Buffer.from(native,'base64').toString('utf8'),copied,'an independent Windows application reads the same Unicode clipboard text');}
  if(process.platform==='win32'){const pasted=execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-File',path.resolve('tests/clipboard-notepad.ps1')],{encoding:'utf8',timeout:30000}).trim();assert.equal(Buffer.from(pasted,'base64').toString('utf8').replace(/\r\n/g,'\n'),copied.replace(/\r\n/g,'\n'),'real Windows Notepad receives the complete Unicode plain text');console.log('PASS paste into real Windows Notepad');}
  await page.locator('[data-section-id="description"] p').last().click();await page.keyboard.press('End');await page.keyboard.press('Enter');await page.keyboard.press('Control+v');
  assert.ok((await page.locator('.report-content').innerText()).replace(/\s+/gu,' ').includes(copied.replace(/\s+/gu,' ')),'system plain text pastes back into XRS');
- console.log('PASS clipboard: real system plain-text write, identifier rejection, editable preview, paste back into XRS');
+ console.log('PASS clipboard: full rich/plain report, paste back into XRS');
  stage='stamp-pdf';
  await page.locator('#settings').click();await page.locator('#settings-expand-all').click();await page.locator('#doctor-name').fill('Тестовый Врач');
  await page.locator('#doctor-stamp-file').setInputFiles({name:'stamp.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aW+0AAAAASUVORK5CYII=','base64')});
@@ -86,6 +81,6 @@ try{
  await page.evaluate(()=>{const editor=document.querySelector('.report-content').editor,doc=editor.getJSON();for(const [id,text]of [['description','Грыж межпозвонковых дисков не выявлено.'],['conclusion','Экструзия L5/S1.']])doc.content.find(n=>n.attrs?.id===id).content=[{type:'paragraph',content:[{type:'text',text}]}];editor.commands.setContent(doc);});
  await page.waitForFunction(()=>document.querySelector('#save-state')?.textContent==='Сохранено на компьютере');const contradiction=page.locator('.ai-review-clinical').first();await contradiction.waitFor({timeout:30000});await contradiction.click({button:'right'});assert.match(await page.locator('.ai-review-card').innerText(),/противореч|наличи/iu);assert.equal(await page.locator('.ai-review-card').getByRole('button',{name:'Заменить',exact:true}).count(),0);
  assert.deepEqual(requests,[],'local review does not request any HTTP endpoint');
- assert.deepEqual(errors,[]);console.log('PASS real Electron: multi-level findings, menu, spelling correction and Undo/Redo, personal-data-gated plain-text clipboard.');
+ assert.deepEqual(errors,[]);console.log('PASS real Electron: multi-level findings, menu, spelling correction and Undo/Redo, full report rich/plain clipboard.');
  await mkdir('test-output/full-cycle',{recursive:true});await writeFile('test-output/full-cycle/ai-review.json',JSON.stringify({status:'PASS',packaged:true,categories:['spelling','punctuation','style','terminology','consistency','clinical'],externalRequests:requests.length,nativeNotepad:process.platform==='win32',syntheticOnly:true},null,2));
 }catch(error){console.error(`::error title=AI Review packaged regression::stage=${stage}; name=${error.name??'Error'}; code=${/^[A-Z0-9_]+$/.test(error.code??'')?error.code:'unavailable'}`);throw error;}finally{if(app){try{await app.evaluate(({clipboard})=>clipboard.clear());}catch{}await app.close();}await rm(temp,{recursive:true,force:true,maxRetries:10,retryDelay:200});}
